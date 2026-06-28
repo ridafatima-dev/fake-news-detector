@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VERITAS AI | News Analyzer</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#030712; --card-bg:rgba(17,24,39,.72);
+      --text:#f3f4f6; --muted:#9ca3af;
+      --border:rgba(255,255,255,.12);
+      --input:rgba(0,0,0,.25);
+      --sidebar:rgba(10,14,23,.95);
+      --primary:#6366f1; --accent:#a855f7;
+      --sw:280px; --swc:72px;
+    }
+    [data-theme="light"]{
+      --bg:#f8fafc; --card-bg:rgba(255,255,255,.9);
+      --text:#111827; --muted:#64748b;
+      --border:rgba(0,0,0,.10);
+      --input:#ffffff;
+      --sidebar:rgba(255,255,255,.95);
+      --primary:#4f46e5; --accent:#9333ea;
+    }
+    body{
+      background: var(--bg);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(99,102,241,.12) 0px, transparent 55%),
+        radial-gradient(at 100% 100%, rgba(168,85,247,.12) 0px, transparent 55%);
+      color: var(--text);
+      font-family:'Plus Jakarta Sans',sans-serif;
+      min-height:100vh; overflow-x:hidden;
+      transition:.25s;
+    }
+    .sidebar{
+      position:fixed; top:0; left:0; height:100vh;
+      width:var(--sw);
+      background:var(--sidebar);
+      border-right:1px solid var(--border);
+      backdrop-filter: blur(14px);
+      padding:14px;
+      z-index:1000;
+      display:flex; flex-direction:column;
+      transition: width .28s ease;
+      overflow:hidden;
+    }
+    .sidebar.collapsed{ width:var(--swc); padding:14px 10px; }
+    .new-btn{
+      border:0;
+      border-radius:12px;
+      padding:12px;
+      font-weight:800;
+      color:#fff;
+      background: linear-gradient(135deg,var(--primary),var(--accent));
+      display:flex; gap:10px; align-items:center; justify-content:center;
+      box-shadow: 0 10px 25px rgba(99,102,241,.25);
+      white-space:nowrap;
+    }
+    .sidebar.collapsed .new-btn span{ display:none; }
+    .side-head{ display:flex; align-items:center; justify-content:space-between; margin-top:14px; }
+    .brand{ display:flex; align-items:center; gap:10px; white-space:nowrap; }
+    .brand span{ font-weight:800; letter-spacing:.2px; }
+    .toggle-btn{
+      width:34px; height:34px; border-radius:10px;
+      border:1px solid var(--border);
+      background:transparent; color:var(--text);
+    }
+    .sidebar.collapsed .brand span,
+    .sidebar.collapsed .side-info,
+    .sidebar.collapsed .navx span,
+    .sidebar.collapsed .foot span{ display:none; }
+    .side-info{ color:var(--muted); font-size:.86rem; margin:12px 4px 10px; }
+    .navx{
+      display:flex; gap:12px; align-items:center;
+      padding:12px 12px; border-radius:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+      background: transparent;
+    }
+    .navx:hover{ background: rgba(128,128,128,.10); color:var(--text); }
+    .navx i{ font-size:1.1rem; min-width:22px; text-align:center; }
+    .foot{ margin-top:auto; border-top:1px solid var(--border); padding-top:12px; opacity:.85; }
+    .main{
+      margin-left: var(--sw);
+      padding: 28px;
+      transition: margin-left .28s ease;
+    }
+    .main.expanded{ margin-left: var(--swc); }
+    .cardx{
+      max-width: 1050px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border:1px solid var(--border);
+      border-radius: 26px;
+      padding: 34px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 25px 55px rgba(0,0,0,.12);
+    }
+    .form-control{
+      background: var(--input) !important;
+      border:1px solid var(--border) !important;
+      color: var(--text) !important;
+      border-radius: 18px !important;
+      padding: 16px !important;
+    }
+    .btn-grad{
+      border:0; border-radius:16px;
+      padding:14px 18px;
+      font-weight:800; color:#fff;
+      background: linear-gradient(135deg,var(--primary),var(--accent));
+    }
+    .btn-ghost{
+      border-radius:16px; padding:14px 18px; font-weight:800;
+      border:1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+    }
+    .pill{
+      border:1px solid var(--border);
+      background: rgba(128,128,128,.08);
+      color: var(--text);
+      border-radius: 999px;
+      padding:10px 14px;
+      font-weight:700;
+    }
+    .theme-btn{
+      border:1px solid var(--border);
+      background: rgba(128,128,128,.08);
+      color: var(--text);
+      border-radius: 999px;
+      padding:10px 14px;
+      font-weight:800;
+    }
+    .stat-card{
+      border:1px solid var(--border);
+      background: rgba(128,128,128,.06);
+      border-radius:18px;
+      padding:16px;
+    }
+    .text-muted2{ color: var(--muted) !important; }
+    .progress{ height:10px; border-radius:999px; background: rgba(128,128,128,.12); }
+    .prediction-badge{
+      display:inline-flex; align-items:center; gap:10px;
+      border-radius: 999px;
+      padding:10px 14px;
+      font-weight:900;
+      border:1px solid var(--border);
+    }
+    .fake{ background: rgba(239,68,68,.14); color:#dc2626; border-color: rgba(239,68,68,.35); }
+    .real{ background: rgba(34,197,94,.14); color:#16a34a; border-color: rgba(34,197,94,.35); }
+    @media(max-width: 992px){
+      .sidebar{ transform: translateX(-100%); }
+      .sidebar.mobile-open{ transform: translateX(0); width:var(--sw) !important; }
+      .main{ margin-left:0 !important; }
+      .fab{
+        position:fixed; right:18px; bottom:18px; z-index:1001;
+        width:54px; height:54px; border-radius:50%;
+        border:0; color:#fff;
+        background: linear-gradient(135deg,var(--primary),var(--accent));
+        box-shadow: 0 18px 40px rgba(99,102,241,.28);
+      }
+    }
+    .fab{ display:none; }
+    @media(max-width: 992px){ .fab{ display:block; } }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <button class="new-btn" onclick="window.location.href='/'">
+      <i class="bi bi-plus-lg"></i><span>New Analysis</span>
+    </button>
+
+    <div class="side-head">
+      <div class="brand">
+        <i class="bi bi-patch-check-fill text-primary fs-4"></i>
+        <span>VERITAS AI</span>
+      </div>
+      <button class="toggle-btn" id="sidebarToggle" title="Toggle Sidebar">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+    </div>
+
+    <div class="side-info">Intelligent News Classification Engine.</div>
+
+    <div class="navx"><i class="bi bi-cpu"></i><span>Model: Logistic Regression</span></div>
+    <div class="navx"><i class="bi bi-grid-3x3-gap"></i><span>Features: TF‑IDF + Hybrid signals</span></div>
+    <div class="navx"><i class="bi bi-shield-check"></i><span>Feedback: Enabled</span></div>
+    <div class="navx"><i class="bi bi-database"></i><span>Retraining: python train.py</span></div>
+
+    <div class="foot">
+      <div class="navx small mb-0"><i class="bi bi-code-slash"></i><span>Flask + scikit‑learn</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="mainContent">
+
+    <button class="fab" id="mobileToggle" title="Menu"><i class="bi bi-list fs-4"></i></button>
+
+    <div class="cardx position-relative">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <h2 class="fw-bold mb-1">News Analyzer</h2>
+          <div class="text-muted2">Paste text or enter a URL to classify (with hybrid signals + feedback).</div>
+        </div>
+        <button class="theme-btn" id="themeToggle"><i class="bi bi-sun-fill me-2"></i><span id="themeText">Light Mode</span></button>
+      </div>
+
+      <hr style="border-color: var(--border); opacity:1;">
+
+      <form method="POST" onsubmit="beforeSubmit()">
+        <div class="d-flex gap-2 flex-wrap mb-3">
+          <button class="pill" type="button" onclick="setInputType('text')"><i class="bi bi-text-paragraph me-2"></i>Paste Text</button>
+          <button class="pill" type="button" onclick="setInputType('url')"><i class="bi bi-link-45deg me-2"></i>News URL</button>
+        </div>
+
+        <input type="hidden" name="input_type" id="input_type" value="text">
+        <input type="hidden" name="source_url" id="source_url" value="">
+
+        <textarea class="form-control" name="news_input" id="news_input" rows="8"
+          placeholder="Paste news content here...">{{ user_text }}</textarea>
+
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+          <button type="submit" class="btn-grad"><i class="bi bi-search me-2"></i>Analyze</button>
+          <button type="button" class="btn-ghost" onclick="window.location.href='/'">Reset</button>
+          <button type="button" class="btn-ghost" onclick="setSample('real')">Try Real Sample</button>
+          <button type="button" class="btn-ghost" onclick="setSample('fake')">Try Fake Sample</button>
+        </div>
+      </form>
+
+      {% if prediction and prediction in ['REAL','FAKE'] %}
+      <div class="mt-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="prediction-badge {% if prediction == 'FAKE' %}fake{% else %}real{% endif %}">
+            <i class="bi {% if prediction == 'FAKE' %}bi-x-octagon-fill{% else %}bi-check-circle-fill{% endif %}"></i>
+            Prediction: {{ prediction }}
+          </div>
+          <div class="text-muted2 small">Note: still not online fact-checking. Hybrid signals reduce obvious errors.</div>
+        </div>
+
+        <div class="stat-card mt-3">
+          <div class="d-flex justify-content-between small">
+            <span class="text-muted2">Probability (Real)</span>
+            <span class="fw-bold">{{ probabilities.real }}</span>
+          </div>
+          <div class="progress mt-2 mb-3">
+            <div id="realBar" class="progress-bar bg-success"></div>
+          </div>
+
+          <div class="d-flex justify-content-between small">
+            <span class="text-muted2">Probability (Fake)</span>
+            <span class="fw-bold">{{ probabilities.fake }}</span>
+          </div>
+          <div class="progress mt-2">
+            <div id="fakeBar" class="progress-bar bg-danger"></div>
+          </div>
+
+          <input type="hidden" id="realValue" value="{{ probabilities.real }}">
+          <input type="hidden" id="fakeValue" value="{{ probabilities.fake }}">
+        </div>
+
+        <!-- FEEDBACK -->
+        <div class="stat-card mt-3">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+              <div class="fw-bold">Feedback</div>
+              <div class="text-muted2 small">Mark the correct label. Saved to SQLite (veritas.db).</div>
+            </div>
+            <button type="button" class="btn-ghost" onclick="window.open('/admin/feedback','_blank')">
+              <i class="bi bi-database me-2"></i>Admin View
+            </button>
+          </div>
+
+          <div class="d-flex gap-2 mt-3 flex-wrap">
+            <form method="POST" action="/feedback" class="m-0">
+              <input type="hidden" name="user_label" value="REAL">
+              <input type="hidden" name="input_type" id="fb_input_type_real" value="">
+              <input type="hidden" name="url" id="fb_url_real" value="">
+              <input type="hidden" name="text" id="fb_text_real" value="">
+              <input type="hidden" name="predicted_label" value="{{ prediction }}">
+              <input type="hidden" name="p_real" value="{{ probabilities.real }}">
+              <input type="hidden" name="p_fake" value="{{ probabilities.fake }}">
+              <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-1"></i>This is REAL</button>
+            </form>
+
+            <form method="POST" action="/feedback" class="m-0">
+              <input type="hidden" name="user_label" value="FAKE">
+              <input type="hidden" name="input_type" id="fb_input_type_fake" value="">
+              <input type="hidden" name="url" id="fb_url_fake" value="">
+              <input type="hidden" name="text" id="fb_text_fake" value="">
+              <input type="hidden" name="predicted_label" value="{{ prediction }}">
+              <input type="hidden" name="p_real" value="{{ probabilities.real }}">
+              <input type="hidden" name="p_fake" value="{{ probabilities.fake }}">
+              <button type="submit" class="btn btn-danger"><i class="bi bi-x-octagon me-1"></i>This is FAKE</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% elif prediction == 'MODEL_NOT_READY' %}
+        <div class="alert alert-warning mt-4">
+          Model not ready. Run <b>python train.py</b> to create <b>model.joblib</b>.
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="text-center mt-3 text-muted2 small">
+      Tip: retrain anytime by running <b>python train.py</b>
+    </div>
+  </main>
+
+<script>
+  // Sidebar toggle
+  const sidebar = document.getElementById("sidebar");
+  const mainContent = document.getElementById("mainContent");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const toggleIcon = sidebarToggle.querySelector("i");
+
+  const collapsed = localStorage.getItem("sidebarCollapsed") === "true";
+  if (collapsed){
+    sidebar.classList.add("collapsed");
+    mainContent.classList.add("expanded");
+    toggleIcon.classList.remove("bi-chevron-left");
+    toggleIcon.classList.add("bi-chevron-right");
+  }
+
+  sidebarToggle.addEventListener("click", () => {
+    sidebar.classList.toggle("collapsed");
+    mainContent.classList.toggle("expanded");
+    const isNow = sidebar.classList.contains("collapsed");
+    localStorage.setItem("sidebarCollapsed", isNow);
+    toggleIcon.classList.toggle("bi-chevron-left", !isNow);
+    toggleIcon.classList.toggle("bi-chevron-right", isNow);
+  });
+
+  // Mobile menu
+  const mobileToggle = document.getElementById("mobileToggle");
+  mobileToggle.addEventListener("click", () => sidebar.classList.toggle("mobile-open"));
+
+  // Theme toggle
+  const html = document.documentElement;
+  const themeToggle = document.getElementById("themeToggle");
+  const themeText = document.getElementById("themeText");
+
+  function setTheme(t){
+    html.setAttribute("data-theme", t);
+    localStorage.setItem("theme", t);
+    themeText.textContent = (t === "dark") ? "Light Mode" : "Dark Mode";
+    themeToggle.innerHTML = (t === "dark")
+      ? '<i class="bi bi-sun-fill me-2"></i><span id="themeText">Light Mode</span>'
+      : '<i class="bi bi-moon-stars-fill me-2"></i><span id="themeText">Dark Mode</span>';
+  }
+  setTheme(localStorage.getItem("theme") || "dark");
+
+  themeToggle.addEventListener("click", () => {
+    const cur = html.getAttribute("data-theme") || "dark";
+    setTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  // Input type switching
+  function setInputType(type){
+    document.getElementById("input_type").value = type;
+    const ta = document.getElementById("news_input");
+    if(type === "url"){
+      ta.placeholder = "Paste a NEWS URL here (https://...)";
+      ta.rows = 2;
+    } else {
+      ta.placeholder = "Paste news content here...";
+      ta.rows = 8;
+    }
+    syncHidden();
+  }
+
+  function setSample(type){
+    const realSample = "The central bank kept interest rates unchanged on Friday, citing inflation risks and global economic uncertainty.";
+    const fakeSample = "A secret report proves that drinking cola daily cures cancer instantly, and hospitals are hiding it from the public.";
+    document.getElementById("news_input").value = (type === "real") ? realSample : fakeSample;
+    syncHidden();
+  }
+
+  // Hidden fields (URL capture + feedback)
+  function syncHidden(){
+    const inputType = document.getElementById("input_type").value || "text";
+    const ta = document.getElementById("news_input");
+    const urlHidden = document.getElementById("source_url");
+
+    // If in URL mode, textarea contains URL
+    urlHidden.value = (inputType === "url") ? (ta.value.trim()) : "";
+
+    // feedback hidden fields (only if present)
+    const setv = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
+    setv("fb_input_type_real", inputType);
+    setv("fb_input_type_fake", inputType);
+    setv("fb_url_real", urlHidden.value);
+    setv("fb_url_fake", urlHidden.value);
+
+    // After POST, textarea contains analyzed text (scraped) - good to store
+    const finalText = (ta.value || "").trim();
+    setv("fb_text_real", finalText);
+    setv("fb_text_fake", finalText);
+  }
+
+  function beforeSubmit(){
+    syncHidden();
+  }
+
+  document.addEventListener("DOMContentLoaded", function(){
+    syncHidden();
+
+    const ta = document.getElementById("news_input");
+    ta.addEventListener("input", syncHidden);
+
+    // progress bars (if prediction exists)
+    const realInput = document.getElementById("realValue");
+    const fakeInput = document.getElementById("fakeValue");
+    const realBar = document.getElementById("realBar");
+    const fakeBar = document.getElementById("fakeBar");
+    if(realInput && fakeInput && realBar && fakeBar){
+      const rv = parseFloat(realInput.value) || 0;
+      const fv = parseFloat(fakeInput.value) || 0;
+      realBar.style.width = (rv*100) + "%";
+      fakeBar.style.width = (fv*100) + "%";
+    }
+  });
+</script>
+
+</body>
+</html>
